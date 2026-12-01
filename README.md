@@ -1,4 +1,4 @@
-# clawedtemp
+# clawed-temp
 
 Temporary working copy of the Clawed Club draft site (the `draft/` folder of the main Clawed Club repo).
 Not the live site: that's theclawed.club. Search engines are told to stay out (`robots.txt`).
