@@ -97,6 +97,9 @@ h1 { font: 700 var(--t-h1)/1.08 var(--font-heading-code); letter-spacing: -.02em
 h2 { font: 600 var(--t-h2)/1.2 var(--font-heading-sharp); margin-bottom: var(--s-4); }
 p { margin: 0 0 var(--s-4); max-width: 40rem; }
 .lede { color: var(--color-muted); margin: var(--s-5) 0 var(--s-7); font-size: var(--t-lg); }
+.lede:has(+ .lede-sub) { margin-bottom: var(--s-4); }
+.lede-sub { color: var(--color-text); font-family: var(--font-heading-code); font-size: var(--t-sm); margin: 0 0 var(--s-3); }
+.lede-sub + .muted { margin: 0 0 var(--s-6); font-size: var(--t-sm); }
 .muted { color: var(--color-muted); }
 .family-note {
   border-left: 2px solid var(--color-accent);
