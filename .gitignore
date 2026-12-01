@@ -1,0 +1,10 @@
+# Local editor / agent tooling
+.claude/
+
+# Python cache from the gremlin build scripts
+__pycache__/
+
+# OS cruft
+Thumbs.db
+desktop.ini
+.DS_Store

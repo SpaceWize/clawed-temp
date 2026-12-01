@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gremlin preview</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  body { margin: 0; padding: 24px 16px; background: #120F0D; color: #EDE6DF; font-family: "Inter", system-ui, sans-serif; }
+  h1 { font: 400 1.5rem "VT323", monospace; margin: 0 0 4px; }
+  p { color: #A69C92; margin: 0 0 20px; font-size: .875rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; }
+  figure { margin: 0; text-align: center; }
+  figcaption { font-size: .75rem; color: #A69C92; margin-top: 6px; }
+  canvas { image-rendering: pixelated; display: block; }
+  .light { background: #EDE6DF; padding: 8px; }
+  .dark { background: #1C1815; padding: 8px; }
+</style>
+</head>
+<body>
+<h1>gremlin // neutral</h1>
+<p>Traced from the sketch, 48 × 80 sprite. Draft only.</p>
+<div class="row">
+  <figure><div class="dark"><canvas data-s="1"></canvas></div><figcaption>1×</figcaption></figure>
+  <figure><div class="dark"><canvas data-s="3"></canvas></div><figcaption>3×</figcaption></figure>
+  <figure><div class="dark"><canvas data-s="7"></canvas></div><figcaption>hood down</figcaption></figure>
+  <figure><div class="dark"><canvas data-s="7" data-hood></canvas></div><figcaption>hood up</figcaption></figure>
+  <figure><div class="light"><canvas data-s="7"></canvas></div><figcaption>7× on light</figcaption></figure>
+</div>
+<script src="gremlin.js"></script>
+<script>
+  if (location.search === '?big') {
+    document.body.innerHTML = '<canvas data-s="10"></canvas>';
+  }
+  if (location.search === '?bighood') {
+    document.body.innerHTML = '<canvas data-s="10" data-hood></canvas>';
+    document.body.style.padding = '0';
+    document.body.style.padding = '0';
+  }
+  document.querySelectorAll('canvas').forEach(function (c) {
+    ClawedGremlin.draw(c, { hood: c.hasAttribute('data-hood') });
+    c.style.width = (c.width * +c.dataset.s) + 'px';
+    c.style.height = (c.height * +c.dataset.s) + 'px';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Temporary preview of the Clawed Club draft. The real site is theclawed.club.
+User-agent: *
+Disallow: /
