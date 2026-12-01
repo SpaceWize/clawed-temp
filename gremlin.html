@@ -38,8 +38,22 @@
     document.body.style.padding = '0';
     document.body.style.padding = '0';
   }
+  if (location.search === '?poses') {
+    document.body.innerHTML = '<div class="row"></div>';
+    ['stand', 'crouch', 'type1', 'type2', 'type3', 'enter', 'walk1', 'walk2', 'walk3', 'walk4', 'side1', 'side2', 'side3', 'side4', 'side5', 'side6', 'side7', 'side8'].forEach(function (n) {
+      var f = document.createElement('figure');
+      f.innerHTML = '<div class="dark"><canvas data-s="4" data-pose="' + n + '"></canvas></div><figcaption>' + n + '</figcaption>';
+      document.querySelector('.row').appendChild(f);
+    });
+  }
   document.querySelectorAll('canvas').forEach(function (c) {
-    ClawedGremlin.draw(c, { hood: c.hasAttribute('data-hood') });
+    if (c.dataset.pose) {
+      var px = ClawedGremlin.frame(c.dataset.pose), W = ClawedGremlin.width, H = ClawedGremlin.height;
+      c.width = W; c.height = H;
+      var ctx = c.getContext('2d'), img = ctx.createImageData(W, H);
+      px.forEach(function (col, i) { if (col) img.data.set(ClawedGremlin.hexToRgba(col), i * 4); });
+      ctx.putImageData(img, 0, 0);
+    } else ClawedGremlin.draw(c, { hood: c.hasAttribute('data-hood') });
     c.style.width = (c.width * +c.dataset.s) + 'px';
     c.style.height = (c.height * +c.dataset.s) + 'px';
   });

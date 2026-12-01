@@ -25,6 +25,9 @@
   ];
   var map = MAP;
 
+  /* Animation poses (hood up), built by poses.py: crouch, type1-3, enter, walk1-4. */
+  var POSES = /*POSES*/;
+
   /* Each material: [highlight, base, shade, deep shade, seam, outline]. */
   var PAL = {
     skin: ['#f7e8dc', '#e3cdbd', '#c6a999', '#9e8276', '#7b615a', '#3b2927'],
@@ -32,6 +35,7 @@
   };
   var C = {
     k: '#141010', g: '#ffffff', m: '#5a3430', t: '#f0d26a', n: '#5e4d40', N: '#2e241e',
+    L: '#4a4e58', E: '#7a7f8c', K: '#D2A679',                            // laptop: lid, edge, claw sticker
     shadow: 'rgba(0,0,0,0.35)'
   };
 
@@ -66,10 +70,11 @@
     if ('scefqmtkg'.indexOf(c) >= 0) return 'skin';
     if (c === 'h' || c === 'l') return 'hood';
     if (c === 'n' || c === 'N') return 'claw';
+    if (c === 'L' || c === 'E' || c === 'K') return 'lap';
     return null;
   }
 
-  function render() {
+  function render(shoes) {
     var code = function (x, y) { return (x < 0 || y < 0 || x >= W || y >= H) ? '.' : (map[y][x] || '.'); };
     var M = function (x, y) { return mat(code(x, y)); };
     // pixels that count as one continuous surface for shading (seams split the hoodie into panels)
@@ -114,20 +119,25 @@
       if (M(x, y)) continue;
       var near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(function (dd) { return M(x + dd[0], y + dd[1]); });
       if (near.indexOf('skin') >= 0 || near.indexOf('claw') >= 0) line[y * W + x] = PAL.skin[5];
-      else if (near.indexOf('hood') >= 0) line[y * W + x] = PAL.hood[5];
+      else if (near.indexOf('hood') >= 0 || near.indexOf('lap') >= 0) line[y * W + x] = PAL.hood[5];
     }
     out = line;
 
     // sneakers, stamped on top
-    SHOES.forEach(function (o) {
+    (shoes || SHOES).forEach(function (o) {
       SHOE.forEach(function (r, dy) {
         for (var dx = 0; dx < r.length; dx++) {
           var px = o[0] + dx, py = o[1] + dy;
-          if (r[dx] !== '.' && px < W && py < H) out[py * W + px] = KICK[r[dx]];
+          if (r[dx] !== '.' && px < W && py < H) out[py * W + px] = o[2] ? dim(KICK[r[dx]]) : KICK[r[dx]];
         }
       });
     });
     return out;
+  }
+
+  function dim(hex) {   // a shade darker, for the far shoe in side view
+    var v = parseInt(hex.slice(1), 16), f = .72;
+    return '#' + [16, 8, 0].map(function (s) { return ('0' + Math.round(((v >> s) & 255) * f).toString(16)).slice(-2); }).join('');
   }
 
   function hexToRgba(c) {
@@ -150,5 +160,15 @@
     return canvas;
   }
 
-  window.ClawedGremlin = { draw: draw, width: W, height: H };
+  /* One frame of a pose as an array of W*H colours (null = empty), for the animations.
+     'stand' is the hood-up standing pose; 'standDown' is hood down. */
+  function frame(name) {
+    if (name === 'stand') { map = MAP_HOOD; return render(); }
+    if (name === 'standDown') { map = MAP; return render(); }
+    var p = POSES[name];
+    map = p.map;
+    return render(p.shoes);
+  }
+
+  window.ClawedGremlin = { draw: draw, frame: frame, hexToRgba: hexToRgba, width: W, height: H };
 })();

@@ -370,6 +370,10 @@ footer.site { font: 400 var(--t-sm)/1.6 var(--font-heading-code); color: var(--c
   animation: gx-dot 1.2s ease-in forwards;
 }
 @keyframes gx-dot { to { opacity: 0; transform: scale(.3); } }
+.gx-tv-back.is-leaving { animation: gx-fade-out .45s ease-out forwards; pointer-events: none; }
+@keyframes gx-fade-out { to { opacity: 0; } }
+/* the gremlin who fixes the TV: pixel sprite, never catches clicks */
+.gx-gremlin { position: fixed; bottom: 3vh; z-index: 61; image-rendering: pixelated; pointer-events: none; }
 
 /* 4. Screen hit */
 .wrap.gx-jolt { animation: gx-jolt .45s cubic-bezier(.3, .7, .4, 1); }

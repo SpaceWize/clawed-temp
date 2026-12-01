@@ -4,7 +4,9 @@
      2  blue screen             — the club's own version: no Windows name or logo, no phone number,
                                   no links, never full screen, gone in a few seconds (fake system
                                   crashes are a classic scam, and security tools look for them)
-     3  TV powering off         — the picture collapses to a line, then a dot, then comes back on
+     3  TV powering off         — the picture collapses to a line, then a dot; in the dark the gremlin
+                                  types on his laptop, the page comes back on, and he walks off
+                                  (the plain version is clawedClub.glitches.tvPlain())
      4  screen hit              — the page jolts and the display breaks where it was hit: cracks, dead
                                   black areas, rainbow shards, colored lines bleeding down
      5  half the screen         — one half turns an odd color
@@ -105,6 +107,193 @@
     wrap.classList.remove('gx-tv-off');
     wrap.classList.add('gx-tv-on');
     await wait(500);
+  }
+
+  // ---- 3 (with the gremlin). The TV powers off, and the gremlin fixes it ----
+  // A greyish shape in the dark, then his laptop screen flicks on and lights him up,
+  // crouched over it. He types, slams Enter, the page comes back on, he shuts the laptop,
+  // tucks it under his arm and walks off the left of the screen.
+  var LAPTOP = { case: [58, 62, 70], edge: [96, 101, 112], keys: [40, 43, 49], key: [74, 78, 88],
+                 screen: [205, 230, 255], code: [120, 170, 225], dark: [24, 27, 33] };
+
+  function gremlinStage(g) {
+    var GR = window.ClawedGremlin;
+    if (!GR) return null;
+    var SW = 72, SH = 80, SX = 20;               // stage size; the sprite sits at x = 20
+    var c = el('canvas', 'gx-gremlin');
+    c.width = SW; c.height = SH;
+    // small: his real pixel size (80 px tall), doubled only on very tall screens so he's still visible
+    var scale = window.innerHeight >= 1400 ? 2 : 1;
+    c.style.width = SW * scale + 'px'; c.style.height = SH * scale + 'px';
+    var x = Math.round(window.innerWidth * 0.22 - SW * scale / 2);
+    c.style.left = x + 'px';
+    document.body.appendChild(c);
+    g.on(function () { c.remove(); });
+    var ctx = c.getContext('2d'), img = ctx.createImageData(SW, SH), cache = {};
+    function pose(n) {
+      if (!cache[n]) cache[n] = GR.frame(n).map(function (col) { return col ? GR.hexToRgba(col) : null; });
+      return cache[n];
+    }
+
+    /* s: { pose, laptop: 'open' | 'closing1' | 'closing2' | 'closed' | 'tucked' | null,
+            screen: 0..1, lines: [..], ambient: 0..1, glow: 0..1, ghost: 0..1 (grey shape) } */
+    function draw(s) {
+      var d = img.data; d.fill(0);
+      function px(x, y, rgb, a) {
+        if (x < 0 || y < 0 || x >= SW || y >= SH) return;
+        var i = (y * SW + x) * 4;
+        d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = a === undefined ? 255 : a;
+      }
+      // light from the laptop screen falls off with distance, in 4 clear steps (pixel-art style)
+      var LX = 12, LY = 62;
+      function lit(rgb, x, y) {
+        var k = s.ambient;
+        if (s.glow > 0) {
+          var a = Math.max(0, 1 - Math.hypot(x - LX, (y - LY) * 1.1) / 52);
+          a = Math.ceil(a * 4) / 4;
+          k += a * a * s.glow * 2.1;
+        }
+        return [Math.min(255, rgb[0] * k * .85), Math.min(255, rgb[1] * k * .95), Math.min(255, rgb[2] * k * 1.1)];
+      }
+      function shade(rgb) { return s.ghost ? null : lit(rgb, 0, 0); }
+
+      // the laptop, open on the floor in front of him (drawn behind his hands)
+      var lap = s.laptop;
+      if (lap === 'open' || lap === 'closing1' || lap === 'closing2' || lap === 'closed') {
+        for (var y = 73; y <= 76; y++) for (var x = 12 + (76 - y); x <= 40 - (y - 73); x++) {
+          var edge = y === 76 || x === 12 + (76 - y);
+          var key = y < 76 && x > 15 && (x + y) % 3 === 0;
+          var col = edge ? LAPTOP.edge : key ? LAPTOP.key : LAPTOP.keys;
+          if (s.screen > 0 && y < 75 && x < 30) col = col.map(function (v, j) { return v + LAPTOP.screen[j] * .12 * s.screen; });
+          px(x, y, s.ghost ? [70, 70, 76] : lit(col, x, y), s.ghost ? Math.round(255 * s.ghost) : 255);
+        }
+        var h = lap === 'open' ? 17 : lap === 'closing1' ? 11 : lap === 'closing2' ? 5 : 1;
+        for (var t = 0; t < h; t++) {                       // the lid leans back to the left
+          var yy = 73 - t, x0 = 13 - Math.round(t * .45), w = 5;
+          for (var xx = x0; xx < x0 + w; xx++) {
+            var face = xx > x0 && xx < x0 + w - 1 && t > 0 && t < h - 1 && lap === 'open';
+            var c2;
+            if (s.ghost) { px(xx, yy, [70, 70, 76], Math.round(255 * s.ghost)); continue; }
+            if (face && s.screen > 0) {
+              var line = s.lines && s.lines[t % s.lines.length] > (xx - x0);
+              c2 = (t % 2 && line ? LAPTOP.code : LAPTOP.screen).map(function (v, j) { return LAPTOP.dark[j] + (v - LAPTOP.dark[j]) * s.screen; });
+            } else c2 = lit(face ? LAPTOP.dark : (xx === x0 ? LAPTOP.edge : LAPTOP.case), xx, yy);
+            px(xx, yy, c2);
+          }
+        }
+      }
+
+      // a soft shadow on the floor once the room is lit
+      if (s.ambient > .5 && !s.ghost) {
+        var cx = s.pose.indexOf('side') === 0 ? 45 : s.pose.indexOf('walk') === 0 || s.pose === 'stand' ? 46 : 42;
+        for (y = 77; y < 80; y++) for (x = cx - 17; x <= cx + 17; x++)
+          if (Math.pow((x - cx) / 17, 2) + Math.pow((y - 78.6) / 1.6, 2) <= 1 && !d[(y * SW + x) * 4 + 3]) px(x, y, [0, 0, 0], 70);
+      }
+
+      // the gremlin
+      var p = pose(s.pose), W = GR.width;
+      for (var i = 0; i < p.length; i++) {
+        if (!p[i]) continue;
+        var sx = SX + i % W, sy = Math.floor(i / W);
+        if (s.ghost) px(sx, sy, [70, 70, 76], Math.round(255 * s.ghost));
+        else px(sx, sy, lit(p[i], sx, sy));
+      }
+
+      // the closed laptop, tucked under his near arm while he walks
+      if (lap === 'tucked') {
+        for (y = 37; y <= 52; y++) for (x = 61; x <= 65; x++) {
+          var rim = x === 61 || y === 37, out = x === 65 || y === 52;
+          px(x, y + (s.bob || 0), lit(out ? LAPTOP.dark : rim ? [150, 156, 170] : LAPTOP.edge, x, y));
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    return { canvas: c, draw: draw, scale: scale, x: x, width: SW * scale };
+  }
+
+  async function tvGremlin(g) {
+    var mid = window.scrollY + window.innerHeight / 2;
+    var back = layer(g, 'gx-tv-back');
+    wrap.style.transformOrigin = '50% ' + mid + 'px';
+    wrap.classList.add('gx-tv-off');
+    g.on(function () { wrap.classList.remove('gx-tv-off', 'gx-tv-on'); wrap.style.transformOrigin = ''; });
+    await wait(650); if (g.over) return;
+    var dot = el('div', 'gx-tv-dot'); back.appendChild(dot);
+    await wait(1300); if (g.over) return;
+    dot.remove();
+
+    var st = gremlinStage(g);
+    function pageOn() {
+      wrap.classList.remove('gx-tv-off');
+      wrap.classList.add('gx-tv-on');
+      back.classList.add('is-leaving');
+    }
+    if (!st) { pageOn(); await wait(500); return; }
+    var s = { pose: 'crouch', laptop: 'open', screen: 0, lines: [3, 2, 3], ambient: 0, glow: 0, ghost: 0 };
+    function newLines() { s.lines = [0, 1, 2].map(function () { return Math.floor(rand(1, 4)); }); }
+
+    // 1. a greyish shape in the dark
+    await wait(500); if (g.over) return;
+    for (var t = 0; t <= 1; t += .1) { s.ghost = t * .5; st.draw(s); await wait(70); if (g.over) return; }
+    await wait(900); if (g.over) return;
+
+    // 2. the laptop screen flicks on and lights him up
+    s.ghost = 0; s.ambient = .14;
+    var flick = [1, 0, .6, 0, 1];
+    for (var i = 0; i < flick.length; i++) {
+      s.screen = flick[i]; s.glow = flick[i]; st.draw(s);
+      await wait(i === flick.length - 1 ? 500 : rand(50, 110)); if (g.over) return;
+    }
+
+    // 3. he types
+    var typing = ['type1', 'type2', 'type3'], last = '', stop = performance.now() + 2600;
+    while (performance.now() < stop) {
+      var n; do { n = typing[Math.floor(Math.random() * 3)]; } while (n === last);
+      last = n; s.pose = n;
+      if (Math.random() < .45) newLines();
+      s.glow = rand(.9, 1);
+      st.draw(s);
+      await wait(Math.random() < .15 ? rand(260, 420) : rand(80, 150)); if (g.over) return;
+    }
+    s.pose = 'crouch'; st.draw(s); await wait(350); if (g.over) return;
+
+    // 4. Enter
+    s.pose = 'enter'; st.draw(s); await wait(260); if (g.over) return;
+    s.pose = 'type3'; s.screen = 1; s.glow = 1.3; s.lines = [6, 6, 6]; st.draw(s); await wait(120); if (g.over) return;
+
+    // 5. the screen comes back
+    pageOn();
+    s.pose = 'crouch';
+    for (t = 0; t <= 1.001; t += .125) {
+      s.ambient = .14 + .86 * t; s.glow = 1 - t; st.draw(s);
+      await wait(55); if (g.over) return;
+    }
+    s.glow = 0; s.screen = 0; s.ambient = 1;
+    await wait(500); if (g.over) return;
+
+    // 6. he shuts the laptop, picks it up, stands
+    var shut = ['closing1', 'closing2', 'closed'];
+    for (i = 0; i < shut.length; i++) { s.laptop = shut[i]; st.draw(s); await wait(90); if (g.over) return; }
+    await wait(350); if (g.over) return;
+    s.laptop = 'tucked'; s.pose = 'stand'; st.draw(s);
+    await wait(450); if (g.over) return;
+
+    // 7. he turns side-on and walks off the left of the screen
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      st.canvas.style.transition = 'opacity .4s'; st.canvas.style.opacity = 0; await wait(450); return;
+    }
+    // 8-frame side-view walk; the planted foot slides back 3 px a frame, so the sprite moves
+    // 3 px a frame to keep that foot stuck to the floor (no skating)
+    var x = st.x, step = 0;
+    s.laptop = null; s.bob = 0;                 // the side-view frames carry the laptop themselves
+    while (x + st.width > 0) {
+      s.pose = 'side' + (step % 8 + 1);
+      st.draw(s);
+      st.canvas.style.left = x + 'px';
+      x -= 3 * st.scale;
+      step++;
+      await wait(70); if (g.over) return;
+    }
   }
 
   // ---- 4. Screen hit: the display breaks ----
@@ -458,7 +647,7 @@
   }
 
   var GLITCHES = {
-    '1': blackScreen, '2': blueScreen, '3': tvOff, '4': screenHit, '5': halfColor, '6': jank,
+    '1': blackScreen, '2': blueScreen, '3': tvGremlin, '4': screenHit, '5': halfColor, '6': jank,
     '7': tvStatic, '8': tearing, '9': artifacting
   };
 
@@ -474,10 +663,19 @@
   window.clawedClub = window.clawedClub || {};
   window.clawedClub.glitches = {
     black: function () { play(blackScreen); }, blue: function () { play(blueScreen); },
-    tv: function () { play(tvOff); }, hit: function () { play(screenHit); },
+    tv: function () { play(tvGremlin); }, tvPlain: function () { play(tvOff); }, hit: function () { play(screenHit); },
     half: function (tint) { play(function (g) { g.tint = tint; return halfColor(g); }); }, jank: function () { play(jank); },
     static: function () { play(tvStatic); }, tearing: function () { play(tearing); },
     artifacts: function () { play(artifacting); },
+    // draft only: draws a row of gremlin scene states into one image, for checking the art
+    _gremlinSheet: function (states) {
+      var sheet = document.createElement('canvas'); sheet.width = 72 * states.length; sheet.height = 80;
+      var sc = sheet.getContext('2d'), fake = { on: function (f) { fake.f = f; } };
+      states.forEach(function (s, i) {
+        var st = gremlinStage(fake); st.draw(s); sc.drawImage(st.canvas, i * 72, 0); fake.f();
+      });
+      return sheet.toDataURL();
+    },
     stop: function () { if (running) running.end(); }
   };
 })();
