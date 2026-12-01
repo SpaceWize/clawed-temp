@@ -667,15 +667,6 @@
     half: function (tint) { play(function (g) { g.tint = tint; return halfColor(g); }); }, jank: function () { play(jank); },
     static: function () { play(tvStatic); }, tearing: function () { play(tearing); },
     artifacts: function () { play(artifacting); },
-    // draft only: draws a row of gremlin scene states into one image, for checking the art
-    _gremlinSheet: function (states) {
-      var sheet = document.createElement('canvas'); sheet.width = 72 * states.length; sheet.height = 80;
-      var sc = sheet.getContext('2d'), fake = { on: function (f) { fake.f = f; } };
-      states.forEach(function (s, i) {
-        var st = gremlinStage(fake); st.draw(s); sc.drawImage(st.canvas, i * 72, 0); fake.f();
-      });
-      return sheet.toDataURL();
-    },
     stop: function () { if (running) running.end(); }
   };
 })();
