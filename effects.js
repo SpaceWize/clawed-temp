@@ -432,7 +432,7 @@
       [].forEach.call(conditional, function (box) {
         var v = valueOf(box.getAttribute('data-show-when')), show = false;
         if (box.hasAttribute('data-below')) show = v !== '' && Number(v) < Number(box.getAttribute('data-below'));
-        if (box.hasAttribute('data-equals')) show = v === box.getAttribute('data-equals');
+        if (box.hasAttribute('data-equals')) show = box.getAttribute('data-equals').split('|').indexOf(v) !== -1;   // several values: a|b
         box.hidden = !show;
         [].forEach.call(box.querySelectorAll('input, select, textarea'), function (el) { el.disabled = !show; });
       });
