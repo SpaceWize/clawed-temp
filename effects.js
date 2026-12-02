@@ -385,6 +385,29 @@
     [].forEach.call(document.querySelectorAll('[data-regular-text]'), function (el) { el.textContent = el.getAttribute('data-regular-text'); });
   }
 
+  // ---- Applications close themselves between seasons ----
+  // Outside the application windows, the locked form says when applications open again.
+  // Season 1: open until February 1, 2027. Season 2: June 1 to August 1, 2027.
+  // Season 3: December 1, 2027 to February 1, 2028. After that, add the next dates here.
+  var CLOSED = [
+    { from: '2027-02-01T00:00:00-08:00', to: '2027-06-01T00:00:00-07:00', opens: 'June 1, 2027' },
+    { from: '2027-08-01T00:00:00-07:00', to: '2027-12-01T00:00:00-08:00', opens: 'December 1, 2027' },
+    { from: '2028-02-01T00:00:00-08:00', to: null, opens: null }
+  ];
+  var nowMs = Date.now();
+  CLOSED.forEach(function (w) {
+    if (nowMs < new Date(w.from).getTime() || (w.to && nowMs >= new Date(w.to).getTime())) return;
+    var when = w.opens ? 'They open again on ' + w.opens + ', so try again then.' : 'The next date will be posted here, so try again then.';
+    [].forEach.call(document.querySelectorAll('.form-lock'), function (lock) {
+      var tag = lock.querySelector('.lock-tag');
+      if (tag) tag.textContent = 'Closed until next season. ' + when;
+      var sr = lock.querySelector('.sr-only');
+      if (sr) sr.textContent = 'Applications are closed until next season. ' + when;
+      var form = lock.querySelector('form');
+      if (form) form.inert = true;
+    });
+  });
+
   // ---- Application form ----
   // Forms marked data-google send their answers to a Google Form (the form's action URL).
   // Google does not let the page read its reply, so a sent request is treated as success;

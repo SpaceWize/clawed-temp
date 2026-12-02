@@ -15,7 +15,8 @@
      8  screen tearing          — strips of the picture slide sideways, out of sync
      9  artifacting             — blocks break up and smear like a bad video stream
    The older effects are still in the console: clawedClub.glitch(), .tear(), .terminal().
-   Keys are ignored while typing in a form field. Later, the 16-bit gremlin will come and repair these. */
+   Keys are ignored while typing in a form field. They also play on their own, rarely (see autoGlitch),
+   and never for people whose device asks for reduced motion. */
 (function () {
   var running = null;      // the glitch playing now: { end: function }
   var wrap = document.querySelector('.wrap');
@@ -651,7 +652,39 @@
     '7': tvStatic, '8': tearing, '9': artifacting
   };
 
+  // People whose device asks for less motion see no glitches at all.
+  var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- Glitches play on their own, rarely ----
+  // At most one every 3 to 6 minutes across the whole site (shared between pages), never in the
+  // first 45 seconds, never while someone is typing in a form, and never while the tab is hidden.
+  // Each one plays before any repeats, so anyone who pokes around long enough sees them all.
+  (function autoGlitch() {
+    if (REDUCE) return;
+    var KEY = 'clawedGlitches', MIN = 3 * 60e3, MAX = 6 * 60e3;
+    var store = {};
+    try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+    var nextAt = Math.max(Date.now() + 45e3, (store.last || 0) + MIN + Math.random() * (MAX - MIN));
+    setInterval(function () {
+      if (Date.now() < nextAt || running || document.hidden) return;
+      var a = document.activeElement;
+      if (a && a.closest && a.closest('input, textarea, select, [contenteditable]')) return;
+      var keys = Object.keys(GLITCHES);
+      var queue = (store.queue || []).filter(function (k) { return GLITCHES[k]; });
+      if (!queue.length) {                                    // shuffle a fresh round
+        queue = keys.slice();
+        for (var i = queue.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = queue[i]; queue[i] = queue[j]; queue[j] = t; }
+      }
+      var k = queue.shift();
+      store.queue = queue; store.last = Date.now(); save();
+      nextAt = store.last + MIN + Math.random() * (MAX - MIN);
+      play(GLITCHES[k]);
+    }, 5000);
+  })();
+
   document.addEventListener('keydown', function (e) {
+    if (REDUCE) return;
     if (e.key === 'Escape' && running) { running.end(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     var t = e.target;
